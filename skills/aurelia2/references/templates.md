@@ -40,6 +40,9 @@
 </template>
 ```
 
+For several branches on RC.2, nest `if`/`else` or use `switch.bind`. RC.2 throws AUR0810
+for `else if.bind="..."`. The unreleased build supports this syntax.
+
 ### List Rendering
 ```html
 <div repeat.for="item of items">${item.name}</div>
@@ -229,8 +232,6 @@ Binding behaviors modify how bindings work at runtime. Use the `&` syntax.
 ## Dynamic composition
 
 Use `<au-compose component.bind="currentComponent" model.bind="currentModel">` for dynamic components. In RC.1+, `flush-mode="async"` batches simultaneous component/model changes into one activation; the default is `sync`.
-
-For several branches, use `else if.bind="..."` in 2.0. RC.2 throws AUR0810 for it, so use nested `if`/`else` or `switch.bind` there.
 
 ## Sources
 

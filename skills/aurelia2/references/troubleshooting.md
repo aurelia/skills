@@ -3,9 +3,7 @@
 Read this when Aurelia 2 code "doesn't work" — especially silent failures (no error, wrong
 behavior) and coded `AURxxxx` errors. The fastest path is usually the triage checklist at the end.
 
-## Silent failures (no error thrown, wrong behavior)
-
-These are the most common traps because nothing crashes — the binding just sits there.
+## Common symptoms and errors
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
@@ -15,9 +13,9 @@ These are the most common traps because nothing crashes — the binding just sit
 | A link to a page does nothing, or a component doesn't render, and the console says something like `this._instance.loading is not a function` | A property has the name of a hook, such as `loading = true` or `loaded = false` | Rename the property (`isLoading`). Applies to `binding`/`bound`/`attached`/`loading`/`canLoad`/etc. |
 | `ref` element is `undefined` | Accessed in `constructor`/`binding` | Read refs in `bound()` or later; do DOM work in `attached()` |
 | SVG attribute bindings (`cx`, `r`, `d`, `viewBox`) silently do nothing | `SVGAnalyzer` not registered | Register `SVGAnalyzer` from `@aurelia/runtime-html` in `main.ts` |
-| A component doesn't render, with AUR0713 (AUR0009 on RC.2) | A binding command that v2 doesn't have, such as `.delegate`, `.call`, or `.one-way` | Use `.trigger`, `.bind` with an arrow function, or `.to-view` |
-| A row's Remove button deletes another item | The list comes from a getter with `[...this.items].sort(...)`, so the rows hold proxies and `this.items.indexOf(item)` is `-1` | Sort in the template, or find the item by its id |
-| Two-way binding to a custom element doesn't flow back | `.bind` on a component's own property only passes the value in, unless its `@bindable` sets another mode | Write `.two-way` where the component is used, or declare `@bindable({ mode: BindingMode.twoWay })` |
+| A component doesn't render, with AUR0009 on RC.2 or AUR0713 on the unreleased compiler | An unregistered binding command such as `.delegate`, `.call`, or `.one-way` | Use `.trigger`, [an arrow that matches the callback](migration.md#templates), or `.to-view` |
+| A row's Remove button deletes another item | An observed getter such as `[...this.items].sort(...)` can return proxies. Then `this.items.indexOf(item)` can be `-1` | Sort a copy with an inline comparator in the template, or find the item by a stable unique ID. Only splice if the index is nonnegative. |
+| A custom element shows an edit but the parent still has the old value | Check whether the property is bindable. On a component, `.bind` follows its declared mode (normally to-view) | If the parent should receive edits, use `.two-way` at the call site or declare `@bindable({ mode: BindingMode.twoWay })` for all `.bind` callers. Check the parent's value. |
 | A form reloads the page on submit | `submit.trigger` does **not** preventDefault by default | Use `submit.trigger:prevent="..."` (see [forms.md](forms.md)) |
 
 ## Reading `AURxxxx` errors
@@ -42,8 +40,8 @@ Don't trust a specific number from memory — confirm it against the dev-build m
 
 ## Debugging techniques
 
-**Lifecycle logging** — confirm a hook runs and see ordering. `debug` messages appear only after you register
-`LoggerConfiguration.create({ level: LogLevel.debug, sinks: [ConsoleSink] })` in `main.ts`:
+**Lifecycle logging** — confirm a hook runs and see ordering. For example, to see debug messages, register
+`LoggerConfiguration.create({ level: LogLevel.debug, sinks: [ConsoleSink] })` in `main.ts` before startup:
 
 ```typescript
 import { resolve } from 'aurelia';
@@ -86,7 +84,7 @@ before rewriting code.
    `push`/`splice` (not index assignment)? Binding mode not `one-time`? Converter/behavior registered?
 3. **Hook never fires?** Does a property share the hook's name (`loading`, `bound`, …)? Rename it.
 4. **`ref`/DOM null?** Access in `bound()`/`attached()`, not `constructor`/`binding`.
-5. **Component missing, with AUR0713?** `.trigger`, not `.delegate`. Form reloading? Add `:prevent`.
+5. **Unknown binding command?** Check the command named in the error. For example, use `.trigger` instead of `.delegate` without the compatibility shim. Form reloading? Add `:prevent`.
 6. **DI error?** Service registered? Key/interface matches exactly? No injection cycle?
 7. **Still cryptic?** Switch to a dev build (`useDev: true`) to expand the `AUR` message + docs link.
 

@@ -112,7 +112,9 @@ export class ConfirmDialog {
 
 Dialog lifecycle hooks (all optional): `canActivate(model?)` → return `false` to block opening;
 `activate(model?)`; `canDeactivate(result)` → return `false` to block closing; `deactivate(result)`.
-Return `true` or `false` in every case. An `async` guard that returns nothing also blocks, and there's no message.
+Return a boolean on every path in `canActivate` and `canDeactivate`. An async guard with no return value
+can block opening or closing. Check `wasCancelled` on open and `status: 'abort'` on close. With
+`rejectOnCancel: true`, a blocked open rejects instead. The `activate` and `deactivate` hooks don't need a boolean.
 
 Closing methods on `IDialogController`:
 

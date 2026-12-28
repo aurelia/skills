@@ -22,7 +22,7 @@ Official sources:
 - [Release history](https://github.com/aurelia/aurelia/releases)
 - [Source and declarations](https://github.com/aurelia/aurelia)
 
-Docs and `master` can describe unreleased behavior. If they disagree with the installed package, inspect the matching tag or package declarations before generating code. Do not copy framework-repository build commands into an application that has different scripts.
+Docs and `master` can describe unreleased behavior. In these references, “unreleased” refers to [framework commit 970bc4a](https://github.com/aurelia/aurelia/commit/970bc4a6b9bdf5db02bd075c94b140cdb2ab9041), not a published version. Check the installed package before using those examples. Do not copy framework-repository build commands into an application that has different scripts.
 
 ## Read the reference for the task
 
@@ -58,8 +58,8 @@ Load only the relevant files:
 - Use `binding`, `bound`, `attaching`, `attached`, `detaching`, and `unbinding`. Do not generate the removed `define` hook. Keep property names distinct from component and route hooks (`isLoading`, not a boolean `loading`).
 - Read element refs from `bound()` onward; use `attached()` when the element must be in the document. Dispose owned subscriptions/listeners when their lifetime ends, and recreate them on rebind when appropriate.
 - Plain bound properties and getters are observed automatically. Use `@observable` for change callbacks and `@watch` for specific observation work, not as a blanket fix for stale views.
-- Key refreshed lists with `repeat.for="item of items; key: id"`. Keep binding expressions free of mutations. Sort a copy in the template, with the comparison written there: `items.slice().sort((a, b) => a.price - b.price)`. In a getter, `[...this.items].sort(...)` gives the rows proxies: `this.items.indexOf(item)` is then `-1`, and `===` with the original item is `false`.
-- Check which build of Aurelia a production build contains. In 2.0, the default `aurelia()` in the Vite configuration is right. RC.2 takes the development build even for `vite build`: write `defineConfig(({ mode }) => ({ ... }))` and pass `aurelia({ useDev: mode !== 'production' })`. `useDev: true`, which older generated projects contain, forces the development build in both.
+- Key refreshed lists with `repeat.for="item of items; key: id"`. Don't mutate the source list in a binding. Sort a copy in the template: `items.slice().sort((a, b) => a.price - b.price)`. An observed getter can return proxies, so `this.items.indexOf(item)` can be `-1`. For removal, find the row by a stable unique ID and only splice if the index is nonnegative.
+- For a production build with the RC.2 Vite plugin, remove forced `useDev: true` and run `vite build --mode production`. Check which Aurelia modules the build includes. See [scaffolding.md](references/scaffolding.md) for Vite and Vitest configuration.
 
 ## Verify the result
 
