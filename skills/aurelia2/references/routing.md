@@ -1,6 +1,6 @@
 # Routing
 
-Use the `@route` decorator on the root component with **dynamic `import()`** for lazy loading:
+Use the `@route` decorator on the root component. To load a page only when somebody opens it, pass a function: `component: () => import('./routes/home/home')`. With `component: import(...)`, the browser requests every page when the app starts. RC.2 does that with functions, too.
 
 ```typescript
 import { route } from '@aurelia/router';
@@ -9,27 +9,27 @@ import { route } from '@aurelia/router';
   routes: [
     {
       path: ['', 'home'],
-      component: import('./routes/home/home'),
+      component: () => import('./routes/home/home'),
       title: 'Home',
     },
     {
       path: 'about',
-      component: import('./routes/about/about'),
+      component: () => import('./routes/about/about'),
       title: 'About',
     },
     {
       id: 'product',
       path: 'product/:id',
-      component: import('./routes/product/product'),
+      component: () => import('./routes/product/product'),
       title: 'Product',
     },
     {
       path: 'files/*path',
-      component: import('./routes/files/files'),
+      component: () => import('./routes/files/files'),
       title: 'Files',
     },
-    { path: 'not-found', component: import('./routes/not-found/not-found'), title: 'Not Found' },
-    { path: '*path', component: import('./routes/not-found/not-found'), title: 'Not Found' },
+    { path: 'not-found', component: () => import('./routes/not-found/not-found'), title: 'Not Found' },
+    { path: '*path', component: () => import('./routes/not-found/not-found'), title: 'Not Found' },
   ],
 })
 export class MyApp {}
@@ -57,13 +57,19 @@ Use `load` for structured instructions and route IDs. Plain `href` is intercepte
 
 No active CSS class is added by default. Configure `activeClass` to style active `load` links, or bind their `active` flag. Plain `href` links do not receive this class.
 
-For top-level app navigation when scoped/nested routing may be active, force root-context resolution with `context.bind: null`.
+Write a link as a path that starts with `/`. It opens the same page from every component, on RC.2 and on 2.0.
+
+`route:` takes a route id, and `params` takes the parameters. Don't put a path there: `route: product/42` works on RC.2, but on 2.0 the link has no `href` and a click does nothing (AUR3405).
+
+On RC.2, a link inside a page only finds a route id with `context.bind: null`, and only if the root component has that route. On 2.0, leave `context` out. The router then looks in the page's own routes and in every level above. With `context.bind: null`, it only looks in the root's routes.
 
 ```html
 <!-- load attribute (recommended, more features) -->
-<a load="route: home; context.bind: null">Home</a>
-<a load="route: product/42; context.bind: null">View Product</a>
-<a load="route: product/${productId}; context.bind: null">Dynamic Product</a>
+<a load="/">Home</a>
+<a load="/product/42">View Product</a>
+<a load="/product/${productId}">Dynamic Product</a>
+<!-- By route id. On RC.2, add `; context.bind: null` if the link is inside a page -->
+<a load="route: product; params.bind: { id: productId }">View Product</a>
 <a load="../details">Relative route (intentional scoped navigation)</a>
 
 <!-- Plain href also works for simple navigation -->
