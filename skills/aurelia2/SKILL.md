@@ -59,7 +59,7 @@ Load only the relevant files:
 - Read element refs from `bound()` onward; use `attached()` when the element must be in the document. Dispose owned subscriptions/listeners when their lifetime ends, and recreate them on rebind when appropriate.
 - Plain bound properties and getters are observed automatically. Use `@observable` for change callbacks and `@watch` for specific observation work, not as a blanket fix for stale views.
 - Key refreshed lists with `repeat.for="item of items; key: id"`. Keep binding expressions free of mutations. Sort a copy in the template, with the comparison written there: `items.slice().sort((a, b) => a.price - b.price)`. In a getter, `[...this.items].sort(...)` gives the rows proxies: `this.items.indexOf(item)` is then `-1`, and `===` with the original item is `false`.
-- Use default `aurelia()` Vite configuration for normal builds. Force `useDev: true` only for a deliberate diagnostic build, then restore the normal configuration.
+- Check which build of Aurelia a production build contains. In 2.0, the default `aurelia()` in the Vite configuration is right. RC.2 takes the development build even for `vite build`: write `defineConfig(({ mode }) => ({ ... }))` and pass `aurelia({ useDev: mode !== 'production' })`. `useDev: true`, which older generated projects contain, forces the development build in both.
 
 ## Verify the result
 

@@ -38,7 +38,9 @@ export default defineConfig({
 });
 ```
 
-Omitting `useDev` lets the plugin select development bundles outside production mode. `useDev: true` forces them even for production builds. Inspect custom build modes deliberately.
+In 2.0, `vite build` takes Aurelia's production build if you leave out `useDev`. RC.2 takes the development build, unless you pass `useDev: mode !== 'production'`. `useDev: true` forces the development build in both. Inspect custom build modes deliberately.
+
+With Vite 7 and a `target` of `ES2022` or later in `tsconfig.json`, also add `esbuild: { target: 'es2022' }` to the configuration. Without it, decorators reach the browser and the page stays blank. Vite 8 doesn't need it.
 
 On Vite 8, Aurelia's plugin handles standard decorators before Oxc runs. Leave `experimentalDecorators` and `emitDecoratorMetadata` disabled. Do not disable or override Oxc's decorator/TypeScript transform; use the plugin's `standardDecoratorInclude` for decorated source outside its normal selection. Existing Vite 7 projects do not need a bundler upgrade just to use this skill.
 
