@@ -69,7 +69,7 @@ Modifiers: `.withMessage(text)` (supports `$displayName`, `$value`, `$rule` plac
 (selective validation), `.then()` (run the next rule only if the previous passed — good for
 gating an expensive async check behind a cheap one).
 
-`required()` only rejects `null`, `undefined`, and `''` — not `false` or `0`. Use `.satisfies(...)`
+`required()` rejects `null`, `undefined`, and empty or whitespace-only strings — not `false` or `0`. Use `.satisfies(...)`
 for strict boolean/zero checks.
 
 The built-in `email()` rule is deprecated in RC.1/RC.2. If email format checking is needed, use a custom rule backed by a maintained parser; a short regular expression is not a complete email validator.
@@ -164,8 +164,12 @@ class UniqueEmailRule extends BaseValidationRule {
 
 ## Gotchas
 
-- "No controller found" for a `& validate` binding → the form component must create the controller
-  with `resolve(newInstanceForScope(IValidationController))`.
+- If a field is skipped or focusout fails while reading `validateBinding`, check that the binding uses the
+  same controller you validate. Create one in scope as above or pass one explicitly, for example
+  `value.bind="email & validate:'focusout':controller"`. A missing controller can go unnoticed until focusout.
+- Without arguments, `controller.validate()` checks active validation bindings and objects registered
+  with `addObject()`. An omitted field can leave the result valid. To check a specific property, use
+  `await controller.validate({ object, propertyName })`.
 - Register `ValidationHtmlConfiguration` (the `-html` package), not the bare core configuration.
 - `required()` passes for `false`/`0`; use `satisfies` for those.
 - For localized messages, register `@aurelia/i18n` first, then `ValidationI18nConfiguration`.

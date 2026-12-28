@@ -6,7 +6,12 @@ Prefer the [official generator](https://github.com/aurelia/new). Read [cli.md](c
 npx makes aurelia my-app -s app,vite,typescript,no-unit-tests,app-blank
 cd my-app
 npm install
-npm run build
+```
+
+In `vite.config.ts`, remove `useDev: true` from the Aurelia plugin if present. Then build for production:
+
+```bash
+npm run build -- --mode production
 ```
 
 Respect the project's package manager and lockfile when modifying an existing app.
@@ -34,11 +39,14 @@ import aurelia from '@aurelia/vite-plugin';
 
 export default defineConfig({
   plugins: [aurelia()],
+  esbuild: { target: 'es2022' }, // Vite 7 dev server; omit on Vite 8
   build: { target: 'es2022' },
 });
 ```
 
-Omitting `useDev` lets the plugin select development bundles outside production mode. `useDev: true` forces them even for production builds. Inspect custom build modes deliberately.
+`useDev: true` forces development modules even in a production build. With `aurelia()`, the RC.2 plugin can still select development modules on a plain `vite build`. Pass the mode explicitly: `vite build --mode production` or `npm run build -- --mode production` for a `vite build` script. The unreleased plugin also picks production for a plain `vite build`. Check custom modes separately.
+
+Keep the object config above if [Vitest merges it directly](testing.md). With Vite 7, `build.target` alone doesn't control the dev server. Without `esbuild.target`, standard decorators can reach the browser untransformed, for example with TypeScript's ES2022 defaults. Check a page in dev as well as the production build.
 
 On Vite 8, Aurelia's plugin handles standard decorators before Oxc runs. Leave `experimentalDecorators` and `emitDecoratorMetadata` disabled. Do not disable or override Oxc's decorator/TypeScript transform; use the plugin's `standardDecoratorInclude` for decorated source outside its normal selection. Existing Vite 7 projects do not need a bundler upgrade just to use this skill.
 

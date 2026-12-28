@@ -1,6 +1,6 @@
 # Routing
 
-Use the `@route` decorator on the root component with **dynamic `import()`** for lazy loading:
+Use `@route` on the root component. A direct `import(...)` starts when the route table is evaluated. A factory lets the router decide when to import the module. RC.2 calls these factories at startup. With the explicit paths below and default options, the unreleased router defers each import until it needs the page. A guard can still reject the navigation after the module loads.
 
 ```typescript
 import { route } from '@aurelia/router';
@@ -9,27 +9,27 @@ import { route } from '@aurelia/router';
   routes: [
     {
       path: ['', 'home'],
-      component: import('./routes/home/home'),
+      component: () => import('./routes/home/home'),
       title: 'Home',
     },
     {
       path: 'about',
-      component: import('./routes/about/about'),
+      component: () => import('./routes/about/about'),
       title: 'About',
     },
     {
       id: 'product',
       path: 'product/:id',
-      component: import('./routes/product/product'),
+      component: () => import('./routes/product/product'),
       title: 'Product',
     },
     {
       path: 'files/*path',
-      component: import('./routes/files/files'),
+      component: () => import('./routes/files/files'),
       title: 'Files',
     },
-    { path: 'not-found', component: import('./routes/not-found/not-found'), title: 'Not Found' },
-    { path: '*path', component: import('./routes/not-found/not-found'), title: 'Not Found' },
+    { path: 'not-found', component: () => import('./routes/not-found/not-found'), title: 'Not Found' },
+    { path: '*path', component: () => import('./routes/not-found/not-found'), title: 'Not Found' },
   ],
 })
 export class MyApp {}
@@ -57,13 +57,21 @@ Use `load` for structured instructions and route IDs. Plain `href` is intercepte
 
 No active CSS class is added by default. Configure `activeClass` to style active `load` links, or bind their `active` flag. Plain `href` links do not receive this class.
 
-For top-level app navigation when scoped/nested routing may be active, force root-context resolution with `context.bind: null`.
+Use a leading `/` for a path from the app root. For a relative path, start where the link is rendered; `../` goes up one routing context.
+
+For a route ID, put the ID in `route:` and the values in `params`. Here `product` is the ID and `product/42` is a path. Using `route: product/42` worked at the root on RC.2 but leaves the link without an `href` on the unreleased router (AUR3405).
+
+Check which component owns the ID. RC.2 looks up an ID with parameters in the current routing context. The unreleased router also searches ancestors, nearest first. On both, `context.bind: null` starts at the root. Forcing it for a local ID can open a different page. Check the generated `href` and click the link from the actual component.
 
 ```html
 <!-- load attribute (recommended, more features) -->
-<a load="route: home; context.bind: null">Home</a>
-<a load="route: product/42; context.bind: null">View Product</a>
-<a load="route: product/${productId}; context.bind: null">Dynamic Product</a>
+<a load="/">Home</a>
+<a load="/product/42">View Product</a>
+<a load="/product/${productId}">Dynamic Product</a>
+<!-- By ID in the context that declares product -->
+<a load="route: product; params.bind: { id: productId }">View Product</a>
+<!-- From a nested page, specifically targeting the root's product route -->
+<a load="route: product; params.bind: { id: productId }; context.bind: null">Root product</a>
 <a load="../details">Relative route (intentional scoped navigation)</a>
 
 <!-- Plain href also works for simple navigation -->
@@ -74,8 +82,8 @@ For top-level app navigation when scoped/nested routing may be active, force roo
 <a href="https://example.com">External (auto-detected)</a>
 <a href="/api/download" external>API endpoint (forced external)</a>
 
-<!-- Configure activeClass, or bind the active flag explicitly -->
-<a load="route: about; active.bind: isAboutActive" active.class="isAboutActive">About</a>
+<!-- Root ID with no parameters. Pass {} on RC.2 so the href also works if the ID differs from the path. -->
+<a load="route: about; params.bind: {}; context.bind: null; active.bind: isAboutActive" active.class="isAboutActive">About</a>
 <au-viewport></au-viewport>
 ```
 
@@ -190,7 +198,7 @@ canLoad(params: Params, next: RouteNode) {
 - `/path` targets the app root; `path` and `./path` are relative; `../path` goes to a parent context. Check nested deep links and the deployment base path.
 - Set `next.title` from loaded route data rather than writing `document.title` outside the router.
 - `useEagerLoading: true` builds the routing table up front and can resolve ambiguous nested deep links. It is optional and changes startup costs; consult its empty-child-path restrictions before enabling it.
-- Lazy route imports are a useful default for larger pages. Eager component imports remain valid when the app benefits from them.
+- Check module requests at startup as well as on navigation. With `useEagerLoading: true`, even the unreleased router calls the factories above at startup.
 
 Keep `@aurelia/router` and `@aurelia/router-direct` examples separate: their types and configuration are not interchangeable. Preserve an existing app's router choice unless migration is requested.
 

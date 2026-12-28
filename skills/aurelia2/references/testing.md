@@ -5,7 +5,10 @@ This reference covers assertions, event helpers, mocks, async behavior, and rout
 
 ## Setup
 
-**vitest.config.ts** — merge the app's Vite config so the Aurelia plugin and aliases apply:
+**vitest.config.ts** — merge the app's Vite config so the Aurelia plugin and aliases apply.
+This example expects an object, as in [scaffolding.md](scaffolding.md). If the app exports a
+synchronous config function, call it before merging: `defineConfig(env => mergeConfig(viteConfig(env), testConfig))`,
+where `testConfig` is the second argument below.
 
 ```typescript
 import { fileURLToPath } from "node:url";
@@ -81,12 +84,13 @@ await stop(true);         // stop + dispose + clean up the DOM
 `.build()` (at least `.html` is required):
 
 ```typescript
-const { component, assertText, started, stop } = createFixture
+const { assertText, started, stop } = createFixture
   .component(class { greeting = 'Hello'; })
-  .html`<div>${(vm: any) => vm.greeting} world</div>`
-  .deps(SomeDep)
+  .html('<div>${greeting} world</div>')
   .build();
 await started;
+assertText('Hello world');
+await stop(true);
 ```
 
 The fixture object exposes: `appHost` (where the component renders — query this, not `testHost`),
@@ -125,8 +129,9 @@ assertText('span', '1');
 
 ## Awaiting updates
 
-Always `await started` before asserting. After mutating state, flush the binding queue with
-`tasksSettled` (from `@aurelia/runtime`) before asserting the DOM:
+Always `await started` before asserting. After mutating state, wait for queued framework work
+with `tasksSettled` before asserting the DOM. If you import it, declare `@aurelia/runtime`
+at the matching version in the test project. Don't rely on a transitive dependency being hoisted.
 
 ```typescript
 import { tasksSettled } from '@aurelia/runtime';

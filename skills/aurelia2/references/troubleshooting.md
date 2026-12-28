@@ -3,20 +3,19 @@
 Read this when Aurelia 2 code "doesn't work" — especially silent failures (no error, wrong
 behavior) and coded `AURxxxx` errors. The fastest path is usually the triage checklist at the end.
 
-## Silent failures (no error thrown, wrong behavior)
-
-These are the most common traps because nothing crashes — the binding just sits there.
+## Common symptoms and errors
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| A custom element renders nothing / a custom attribute does nothing / a value converter prints the raw value | The resource isn't registered in scope | Add `<import from="./x">`, list it in the component's `dependencies`, or register it globally in `main.ts` |
+| A custom element renders nothing / a custom attribute does nothing | The resource isn't registered in scope. A value converter or binding behavior that isn't registered isn't silent: AUR0009 | Add `<import from="./x">`, list it in the component's `dependencies`, or register it globally in `main.ts` |
 | Array change doesn't update the view | Direct index assignment (`arr[0] = x`) or `arr.length = 0` isn't observable | Use `push`/`splice`/`pop`/`shift` or replace the reference (`this.items = [...]`) |
 | A plain property change does not update the view | Wrong binding scope, one-time mode, or an untracked dependency | Bound properties are observed automatically; inspect the binding and object instance before adding decorators |
-| A lifecycle or route hook never runs | A class property shadows the method name (e.g. `loading = true` overwrites the `loading()` route hook) | Rename the property (`isLoading`). Applies to `binding`/`bound`/`attached`/`loading`/`canLoad`/etc. |
+| A link to a page does nothing, or a component doesn't render, and the console says something like `this._instance.loading is not a function` | A property has the name of a hook, such as `loading = true` or `loaded = false` | Rename the property (`isLoading`). Applies to `binding`/`bound`/`attached`/`loading`/`canLoad`/etc. |
 | `ref` element is `undefined` | Accessed in `constructor`/`binding` | Read refs in `bound()` or later; do DOM work in `attached()` |
 | SVG attribute bindings (`cx`, `r`, `d`, `viewBox`) silently do nothing | `SVGAnalyzer` not registered | Register `SVGAnalyzer` from `@aurelia/runtime-html` in `main.ts` |
-| `click.delegate` (and other `.delegate`) does nothing | `.delegate` was removed in v2 | Use `.trigger` |
-| Two-way binding to a custom element doesn't flow back | The target property isn't `@bindable`, or the mode is to-view | Mark it `@bindable` and use `.bind`/`.two-way` |
+| A component doesn't render, with AUR0009 on RC.2 or AUR0713 on the unreleased compiler | An unregistered binding command such as `.delegate`, `.call`, or `.one-way` | Use `.trigger`, [an arrow that matches the callback](migration.md#templates), or `.to-view` |
+| A row's Remove button deletes another item | An observed getter such as `[...this.items].sort(...)` can return proxies. Then `this.items.indexOf(item)` can be `-1` | Sort a copy with an inline comparator in the template, or find the item by a stable unique ID. Only splice if the index is nonnegative. |
+| A custom element shows an edit but the parent still has the old value | Check whether the property is bindable. On a component, `.bind` follows its declared mode (normally to-view) | If the parent should receive edits, use `.two-way` at the call site or declare `@bindable({ mode: BindingMode.twoWay })` for all `.bind` callers. Check the parent's value. |
 | A form reloads the page on submit | `submit.trigger` does **not** preventDefault by default | Use `submit.trigger:prevent="..."` (see [forms.md](forms.md)) |
 
 ## Reading `AURxxxx` errors
@@ -30,9 +29,9 @@ files. When you hit a code you don't recognize, switch to a dev build first to g
 Rough map of where codes come from (range → package):
 
 - `AUR00xx` — `@aurelia/kernel` (dependency injection): no registration found, cyclic dependency,
-  `resolve()` called with no active container.
-- `AUR01xx` — `@aurelia/runtime-html` (binding/resources): binding behavior / value converter not
-  found (usually an unregistered/typo'd resource).
+  `resolve()` called with no active container. AUR0009 is also what a value converter or binding
+  behavior gives that isn't registered or is misspelled.
+- `AUR01xx` — `@aurelia/runtime-html` (bindings and expressions).
 - `AUR07xx` — `@aurelia/template-compiler` (template compilation): unknown binding command,
   malformed template, binding to a non-bindable.
 - `AUR3xxx` — `@aurelia/router`. `AUR5xxx` — `@aurelia/fetch-client`.
@@ -41,7 +40,8 @@ Don't trust a specific number from memory — confirm it against the dev-build m
 
 ## Debugging techniques
 
-**Lifecycle logging** — confirm a hook runs and see ordering:
+**Lifecycle logging** — confirm a hook runs and see ordering. For example, to see debug messages, register
+`LoggerConfiguration.create({ level: LogLevel.debug, sinks: [ConsoleSink] })` in `main.ts` before startup:
 
 ```typescript
 import { resolve } from 'aurelia';
@@ -84,7 +84,7 @@ before rewriting code.
    `push`/`splice` (not index assignment)? Binding mode not `one-time`? Converter/behavior registered?
 3. **Hook never fires?** Does a property share the hook's name (`loading`, `bound`, …)? Rename it.
 4. **`ref`/DOM null?** Access in `bound()`/`attached()`, not `constructor`/`binding`.
-5. **Event handler dead?** `.trigger`, not `.delegate`. Form reloading? Add `:prevent`.
+5. **Unknown binding command?** Check the command named in the error. For example, use `.trigger` instead of `.delegate` without the compatibility shim. Form reloading? Add `:prevent`.
 6. **DI error?** Service registered? Key/interface matches exactly? No injection cycle?
 7. **Still cryptic?** Switch to a dev build (`useDev: true`) to expand the `AUR` message + docs link.
 
