@@ -58,7 +58,7 @@ Load only the relevant files:
 - Use `binding`, `bound`, `attaching`, `attached`, `detaching`, and `unbinding`. Do not generate the removed `define` hook. Keep property names distinct from component and route hooks (`isLoading`, not a boolean `loading`).
 - Read element refs from `bound()` onward; use `attached()` when the element must be in the document. Dispose owned subscriptions/listeners when their lifetime ends, and recreate them on rebind when appropriate.
 - Plain bound properties and getters are observed automatically. Use `@observable` for change callbacks and `@watch` for specific observation work, not as a blanket fix for stale views.
-- Key refreshed lists with `repeat.for="item of items; key: id"`. Keep binding expressions free of mutations; sort a copy or expose a derived property.
+- Key refreshed lists with `repeat.for="item of items; key: id"`. Keep binding expressions free of mutations. Sort a copy in the template, with the comparison written there: `items.slice().sort((a, b) => a.price - b.price)`. In a getter, `[...this.items].sort(...)` gives the rows proxies: `this.items.indexOf(item)` is then `-1`, and `===` with the original item is `false`.
 - Use default `aurelia()` Vite configuration for normal builds. Force `useDev: true` only for a deliberate diagnostic build, then restore the normal configuration.
 
 ## Verify the result

@@ -31,8 +31,8 @@ What it restores (each is something v2 changed or removed):
   command. Modern code uses `.trigger`.
 - **Automatic `preventDefault()`** — v1 called `preventDefault()` on handled events; v2 does not.
   Compat restores the old default. Modern code opts in per-event with `.trigger:prevent`.
-- **`.call` binding command** — for passing a callback expression. Modern code passes a function
-  reference or an arrow, or uses `.trigger`.
+- **`.call` binding command** — for passing a callback expression. Modern code passes an arrow,
+  `on-save.bind="(item) => save(item)"`. A bare method name loses `this`.
 - **`BindingEngine`** — v1's `propertyObserver`/`collectionObserver`/`expressionObserver` API.
   Modern code resolves `IObserverLocator`. Note the collection-observer callback differs (v1
   `splices` vs v2 `indexMap`), so collection observers may still need hand-porting.
@@ -87,7 +87,7 @@ Aurelia
 | `<router-view>` | `<au-viewport>` |
 | `value.one-way="x"` | `value.to-view="x"` |
 | `view-model.ref="vm"` | `component.ref="vm"` |
-| `.call` bindings | function reference / arrow / `.trigger` |
+| `on-save.call="save(item)"` | `on-save.bind="(item) => save(item)"` (a bare `save` loses `this`) |
 
 `one-time`, `two-way`, `from-view`, `${interpolation}`, `repeat.for`, `if`/`else`, `with`,
 `as-element`, `containerless`, and `& bindingBehavior` syntax are unchanged. v2 adds niceties like
@@ -126,7 +126,9 @@ export class UserList {
 
 `@autoinject` is removed; `@inject` on constructor parameters does not work with TC39 decorators.
 Use `resolve()` (preferred) or `static inject`. `@bindable`, `@customElement`, `@customAttribute`,
-`@valueConverter`, `@bindingBehavior` decorators are unchanged.
+`@valueConverter`, `@bindingBehavior` decorators keep their names. `@bindable` ignores the v1 options
+`defaultBindingMode`, `changeHandler`, and `defaultValue` without a message: use `mode` and `callback`, and set the
+default in the class.
 
 `@computedFrom('a', 'b')` getters → plain getters (v2 tracks dependencies automatically).
 

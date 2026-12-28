@@ -69,7 +69,7 @@ Modifiers: `.withMessage(text)` (supports `$displayName`, `$value`, `$rule` plac
 (selective validation), `.then()` (run the next rule only if the previous passed — good for
 gating an expensive async check behind a cheap one).
 
-`required()` only rejects `null`, `undefined`, and `''` — not `false` or `0`. Use `.satisfies(...)`
+`required()` rejects `null`, `undefined`, and strings that are empty or only have spaces — not `false` or `0`. Use `.satisfies(...)`
 for strict boolean/zero checks.
 
 The built-in `email()` rule is deprecated in RC.1/RC.2. If email format checking is needed, use a custom rule backed by a maintained parser; a short regular expression is not a complete email validator.
@@ -164,8 +164,10 @@ class UniqueEmailRule extends BaseValidationRule {
 
 ## Gotchas
 
-- "No controller found" for a `& validate` binding → the form component must create the controller
-  with `resolve(newInstanceForScope(IValidationController))`.
+- A field with `& validate` is never checked, and there's no message → no controller is in scope. The form
+  component must create it with `resolve(newInstanceForScope(IValidationController))`.
+- `controller.validate()` only checks properties that have `& validate` in the template, and objects added with
+  `addObject()`. A rule for anything else never runs, and `valid` is `true`.
 - Register `ValidationHtmlConfiguration` (the `-html` package), not the bare core configuration.
 - `required()` passes for `false`/`0`; use `satisfies` for those.
 - For localized messages, register `@aurelia/i18n` first, then `ValidationI18nConfiguration`.
